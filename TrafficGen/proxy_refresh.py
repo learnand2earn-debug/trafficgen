@@ -12,6 +12,7 @@ Config keys: proxy_source_url, proxy_refresh_minutes, proxy_max_count,
 proxy_health_check. Background thread app.py boot par start hoti hai.
 """
 import json
+import os
 import threading
 import time
 from datetime import datetime
@@ -166,8 +167,11 @@ def refresh_once(max_keep=200, health_check=True, url=None):
             return dict(_state)
         try:
             src_type = (c.get("proxy_source_type") or "").strip().lower()
-            user = (c.get("proxy_source_username") or "").strip()
-            pw = (c.get("proxy_source_password") or "").strip()
+            # env vars priority (Render deploy) — phir config.json
+            user = (os.environ.get("PROXY_SOURCE_USERNAME")
+                    or c.get("proxy_source_username") or "").strip()
+            pw = (os.environ.get("PROXY_SOURCE_PASSWORD")
+                  or c.get("proxy_source_password") or "").strip()
             country = (c.get("proxy_source_country") or "").strip()
             if src_type == "websitespark" or (user and pw):
                 # Portal ACTIVE batata hai, lekin target-site ke against

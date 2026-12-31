@@ -150,10 +150,11 @@ def proxy_refresh():
 @app.route('/adsterra/stats')
 def adsterra_stats():
     """Adsterra Publishers API se real stats — dashboard card ke liye.
-    Token config.json se; X-API-Key header auth."""
+    Token: env var ADSTERRA_TOKEN priority, phir config.json."""
     c = load_config()
     days = int(c.get('adsterra_stats_days') or 7)
-    return jsonify(adsterra_summary(c.get('adsterra_token', ''), days=days))
+    token = os.environ.get('ADSTERRA_TOKEN') or c.get('adsterra_token', '')
+    return jsonify(adsterra_summary(token, days=days))
 
 
 @app.route('/status')
