@@ -1,0 +1,7 @@
+TrafficGen/venv/
+TrafficGen/data/
+TrafficGen/traffic.db
+TrafficGen/__pycache__/
+TrafficGen/**/__pycache__/
+*.zip
+*.bat

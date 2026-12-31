@@ -1,0 +1,84 @@
+/* ═══ TrafficGen — colorful dark dashboard ═══ */
+* { box-sizing: border-box }
+
+body {
+  font-family: 'Segoe UI', Arial, sans-serif;
+  margin: 0;
+  background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+  color: #eee;
+  min-height: 100vh;
+}
+
+.wrap { max-width: 1100px; margin: 0 auto; padding: 30px 20px 60px }
+
+/* ─── Header ─── */
+header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 12px }
+.brand { display: flex; gap: 14px; align-items: center }
+.logo { font-size: 42px }
+h1 { margin: 0; font-size: 30px; background: linear-gradient(90deg, #00c6ff, #764ba2); -webkit-background-clip: text; background-clip: text; color: transparent }
+.sub { margin: 2px 0 0; color: #99a3bd; font-size: 13px }
+
+.status-badge { padding: 9px 18px; border-radius: 999px; font-weight: 700; display: flex; align-items: center; gap: 9px; font-size: 13px; letter-spacing: .5px }
+.status-badge.running { background: rgba(0, 200, 120, .14); color: #3ddc84; border: 1px solid rgba(0, 200, 120, .4) }
+.status-badge.stopped { background: rgba(255, 80, 80, .12); color: #ff7b7b; border: 1px solid rgba(255, 80, 80, .35) }
+.dot { width: 9px; height: 9px; border-radius: 50%; background: currentColor }
+.status-badge.running .dot { animation: pulse 1.2s infinite }
+@keyframes pulse { 0%, 100% { opacity: 1 } 50% { opacity: .25 } }
+
+/* ─── Cards ─── */
+.card { background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .09); border-radius: 16px; padding: 20px; margin-bottom: 20px; backdrop-filter: blur(6px) }
+h2 { margin: 0 0 14px; font-size: 17px }
+
+/* ─── Progress ─── */
+.progress-head { display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 14px }
+.progress { height: 12px; background: rgba(255, 255, 255, .12); border-radius: 999px; overflow: hidden }
+.fill { height: 100%; background: linear-gradient(90deg, #00c6ff, #0072ff, #764ba2); border-radius: 999px; transition: width .5s }
+.schedule-note { margin: 10px 0 0; color: #ffd166; font-size: 13px }
+
+/* ─── Stats cards (colorful gradients) ─── */
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 16px; margin-bottom: 20px }
+.stat { border-radius: 16px; padding: 18px; display: flex; flex-direction: column; gap: 6px; box-shadow: 0 6px 18px rgba(0, 0, 0, .25) }
+.stat-num { font-size: 27px; font-weight: 800 }
+.stat-label { font-size: 12px; opacity: .88; text-transform: uppercase; letter-spacing: .5px }
+.s1 { background: linear-gradient(135deg, #667eea, #764ba2) }
+.s2 { background: linear-gradient(135deg, #11998e, #38ef7d); color: #06281c }
+.s3 { background: linear-gradient(135deg, #f7971e, #ffd200); color: #3a2a00 }
+.s4 { background: linear-gradient(135deg, #ee0979, #ff6a00) }
+.s5 { background: linear-gradient(135deg, #00c6ff, #0072ff) }
+
+/* ─── Buttons ─── */
+.btn-row { display: flex; gap: 12px; align-items: center }
+.btn { border: none; padding: 12px 22px; border-radius: 12px; font-size: 15px; font-weight: 700; color: #fff; cursor: pointer; transition: transform .15s, box-shadow .15s }
+.btn:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(0, 0, 0, .35) }
+.btn.start { background: linear-gradient(135deg, #11998e, #38ef7d); color: #08321f }
+.btn.stop { background: linear-gradient(135deg, #eb3349, #f45c43) }
+.btn.save { background: linear-gradient(135deg, #667eea, #764ba2) }
+
+/* ─── Config form ─── */
+.form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px }
+.field { display: flex; flex-direction: column; gap: 5px }
+.field label { font-size: 12px; color: #aab2cf; text-transform: uppercase; letter-spacing: .4px }
+.field input, .field textarea { background: rgba(0, 0, 0, .35); border: 1px solid rgba(255, 255, 255, .15); color: #fff; padding: 10px 12px; border-radius: 10px; font-size: 14px; width: 100%; font-family: inherit }
+.field input:focus, .field textarea:focus { outline: none; border-color: #667eea; box-shadow: 0 0 0 3px rgba(102, 126, 234, .25) }
+.wide { grid-column: 1 / -1 }
+.checks { display: flex; gap: 18px; flex-wrap: wrap; align-items: center }
+.checks label { display: flex; gap: 7px; align-items: center; font-size: 14px; color: #ccd3ea; text-transform: none }
+.checks input { width: auto }
+#save-msg { color: #3ddc84; font-weight: 600 }
+
+/* ─── Chart ─── */
+.chart { display: flex; gap: 10px; align-items: flex-end; height: 170px; padding: 24px 4px 28px }
+.bar { flex: 1; background: linear-gradient(180deg, #00c6ff, #764ba2); border-radius: 8px 8px 3px 3px; min-height: 6px; position: relative; transition: height .4s }
+.bar:hover { filter: brightness(1.25) }
+.bar-val { position: absolute; top: -22px; left: 0; right: 0; text-align: center; font-size: 12px; font-weight: 700 }
+.bar-day { position: absolute; bottom: -24px; left: 0; right: 0; text-align: center; font-size: 11px; color: #99a3bd; white-space: nowrap }
+
+/* ─── Table ─── */
+table { width: 100%; border-collapse: collapse; font-size: 13px }
+th { text-align: left; padding: 10px; color: #99a3bd; text-transform: uppercase; font-size: 11px; letter-spacing: .5px }
+td { padding: 9px 10px; border-top: 1px solid rgba(255, 255, 255, .07) }
+tr:hover td { background: rgba(255, 255, 255, .05) }
+.ok { color: #3ddc84; font-weight: 600 }
+.err { color: #ff7b7b; font-weight: 600 }
+
+footer { text-align: center; margin-top: 10px }

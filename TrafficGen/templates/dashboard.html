@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TrafficGen Dashboard</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🚦</text></svg>">
+  <link rel='stylesheet' href='/static/style.css'>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- ═══ Header + live status ═══ -->
+  <header>
+    <div class="brand">
+      <span class="logo">🚦</span>
+      <div>
+        <h1>TrafficGen</h1>
+        <p class="sub">Human-like traffic generator</p>
+      </div>
+    </div>
+    <div class="status-badge {{ 'running' if running else 'stopped' }}">
+      <span class="dot"></span>{{ 'RUNNING' if running else 'STOPPED' }}
+    </div>
+  </header>
+
+  <!-- ═══ Daily limit progress ═══ -->
+  <section class="card">
+    <div class="progress-head">
+      <span>Aaj ke visitors</span>
+      <b id="today-count">{{ visits_today }} / {{ config.daily_visitor_limit }}</b>
+    </div>
+    <div class="progress">
+      <div class="fill" id="today-fill"
+           style="width: {{ [visits_today / (config.daily_visitor_limit or 1) * 100, 100]|min|round(1) }}%"></div>
+    </div>
+    {% if not in_schedule %}
+    <p class="schedule-note">⏰ Schedule window ke bahar — bot wait karega
+       ({{ config.schedule_start }}–{{ config.schedule_end }})</p>
+    {% endif %}
+  </section>
+
+  <!-- ═══ Stats cards ═══ -->
+  <section class="stats">
+    <div class="stat s1"><span class="stat-num" id="st-visits">{{ stats.total_visits }}</span><span class="stat-label">Total Visits</span></div>
+    <div class="stat s2"><span class="stat-num" id="st-pages">{{ stats.total_pages }}</span><span class="stat-label">Page Views</span></div>
+    <div class="stat s3"><span class="stat-num" id="st-clicks">{{ stats.total_ad_clicks }}</span><span class="stat-label">Ad Clicks</span></div>
+    <div class="stat s4"><span class="stat-num" id="st-earn">${{ stats.total_earnings }}</span><span class="stat-label">Est. Earnings</span></div>
+    <div class="stat s5"><span class="stat-num" id="st-dur">{{ stats.avg_duration }}s</span><span class="stat-label">Avg Duration</span></div>
+  </section>
+
+  <!-- ═══ Adsterra live — real account clicks/revenue ═══ -->
+  <section class="card">
+    <h2>💰 Adsterra Live — real account stats</h2>
+    <div class="stats" style="margin-top:4px">
+      <div class="stat s1"><span class="stat-num" id="ad-today-imp">–</span><span class="stat-label">Aaj Impressions</span></div>
+      <div class="stat s3"><span class="stat-num" id="ad-today-clicks">–</span><span class="stat-label">Aaj Clicks</span></div>
+      <div class="stat s2"><span class="stat-num" id="ad-today-ctr">–</span><span class="stat-label">Aaj CTR %</span></div>
+      <div class="stat s4"><span class="stat-num" id="ad-7d-clicks">–</span><span class="stat-label">7-Din Clicks</span></div>
+      <div class="stat s5"><span class="stat-num" id="ad-7d-rev">–</span><span class="stat-label">7-Din Revenue $</span></div>
+    </div>
+    <p class="sub" id="ad-note" style="margin-top:8px">Adsterra API se data load ho raha hai…</p>
+  </section>
+
+  <!-- ═══ Quick controls ═══ -->
+  <section class="card">
+    <h2>⚡ Quick Controls</h2>
+    <div class="btn-row">
+      <button class="btn start" onclick="act('/start')">▶ Start Traffic</button>
+      <button class="btn stop" onclick="act('/stop')">⏹ Stop</button>
+    </div>
+    <p class="sub" style="margin-top:10px">💡 Headless checkbox band karo to traffic ke waqt
+       real Chrome windows/tab khul kar dikhte hain (live dekh sakte ho).</p>
+  </section>
+
+  <!-- ═══ Bulk proxy import ═══ -->
+  <section class="card">
+    <h2>📦 Bulk Proxy Import</h2>
+    <div class="field wide">
+      <label>Paste proxies (one per line) — host:port, host:port:user:pass, ya http://user:pass@host:port</label>
+      <textarea id="bulk_proxies" rows="5"
+        placeholder="192.0.2.10:8080&#10;192.0.2.11:8080:user:pass&#10;http://user:pass@proxy1.com:8080"></textarea>
+    </div>
+    <div class="btn-row" style="margin-top:10px">
+      <input type="file" id="proxy_file" accept=".txt,.csv" style="color:#ccd3ea">
+      <button class="btn save" type="button" onclick="importProxies()">Import Proxies</button>
+      <span id="imp-msg" style="color:#3ddc84;font-weight:600"></span>
+    </div>
+  </section>
+
+  <!-- ═══ Auto Proxy Refresh ═══ -->
+  <section class="card">
+    <h2>🔄 Auto Proxy Refresh — portal se khud proxies uthao</h2>
+    <div class="form-grid">
+      <div class="field wide">
+        <label>Proxy Source URL (portal ka endpoint — text ya JSON)</label>
+        <input id="proxy_source_url" value="{{ config.proxy_source_url }}" placeholder="http://localhost:8080/proxies">
+      </div>
+      <div class="field"><label>Refresh Interval (min)</label><input id="proxy_refresh_minutes" type="number" min="1" value="{{ config.proxy_refresh_minutes }}"></div>
+      <div class="field"><label>Max Proxies Save</label><input id="proxy_max_count" type="number" min="10" value="{{ config.proxy_max_count }}"></div>
+      <div class="field"><label>Source Type</label><input id="proxy_source_type" value="{{ config.proxy_source_type }}" placeholder="websitespark / plain"></div>
+      <div class="field"><label>Country Filter (khaali = sab)</label><input id="proxy_source_country" value="{{ config.proxy_source_country }}" placeholder="US"></div>
+      <div class="field"><label>Portal Username</label><input id="proxy_source_username" value="{{ config.proxy_source_username }}"></div>
+      <div class="field"><label>Portal Password</label><input id="proxy_source_password" type="password" value="{{ config.proxy_source_password }}"></div>
+    </div>
+    <div class="btn-row" style="margin-top:10px">
+      <button class="btn save" type="button" onclick="proxyRefreshNow()">🔄 Refresh Now</button>
+      <span id="proxy-msg" style="color:#3ddc84;font-weight:600"></span>
+    </div>
+    <p class="sub" id="proxy-status" style="margin-top:8px">Auto-refresh status yahan dikhega…</p>
+  </section>
+
+  <!-- ═══ Config form — sab yahan se control ═══ -->
+  <section class="card">
+    <h2>⚙️ Config — sab kuch yahan control karo</h2>
+    <form id="cfg-form" onsubmit="return saveConfig(event)">
+      <div class="form-grid">
+        <div class="field wide">
+          <label>Target Website</label>
+          <input id="target_website" value="{{ config.target_website }}">
+        </div>
+        <div class="field wide">
+          <label>Adsterra API Token (real stats ke liye)</label>
+          <input id="adsterra_token" value="{{ config.adsterra_token }}">
+        </div>
+        <div class="field wide">
+          <label>Extra Websites (comma separated)</label>
+          <input id="extra_websites" value="{{ config.extra_websites|join(', ') }}">
+        </div>
+        <div class="field"><label>Daily Visitor Limit (0 = unlimited)</label><input id="daily_visitor_limit" type="number" min="0" value="{{ config.daily_visitor_limit }}"></div>
+        <div class="field"><label>Min Session (sec)</label><input id="min_session_time" type="number" min="5" value="{{ config.min_session_time }}"></div>
+        <div class="field"><label>Max Session (sec)</label><input id="max_session_time" type="number" min="10" value="{{ config.max_session_time }}"></div>
+        <div class="field"><label>Ad Click Probability (0–1)</label><input id="ad_click_probability" type="number" step="0.01" min="0" max="1" value="{{ config.ad_click_probability }}"></div>
+        <div class="field"><label>Ad Hover (sec)</label><input id="ad_hover_seconds" type="number" min="1" value="{{ config.ad_hover_seconds }}"></div>
+        <div class="field"><label>Ad Stay After Click (sec)</label><input id="ad_after_click_stay" type="number" min="5" value="{{ config.ad_after_click_stay }}"></div>
+        <div class="field"><label>Bounce Rate (0–1)</label><input id="bounce_rate" type="number" step="0.05" min="0" max="1" value="{{ config.bounce_rate }}"></div>
+        <div class="field"><label>Returning Visitor Rate (0–1)</label><input id="returning_visitor_rate" type="number" step="0.05" min="0" max="1" value="{{ config.returning_visitor_rate }}"></div>
+        <div class="field"><label>Clear Cookies Rate (0–1)</label><input id="clear_cookies_rate" type="number" step="0.05" min="0" max="1" value="{{ config.clear_cookies_rate }}"></div>
+        <div class="field wide"><label>Countries (comma separated)</label><input id="countries" value="{{ config.countries|join(', ') }}"></div>
+        <div class="field wide"><label>Search Keywords (comma separated)</label><input id="search_keywords" value="{{ config.search_keywords|join(', ') }}"></div>
+        <div class="field wide"><label>Proxies (one per line)</label><textarea id="proxies" rows="4">{{ config.proxies|join('\n') }}</textarea></div>
+        <div class="field wide checks">
+          <label><input id="use_proxies" type="checkbox" {{ 'checked' if config.use_proxies }}> Use Proxies</label>
+          <label><input id="headless" type="checkbox" {{ 'checked' if config.headless }}> Headless</label>
+          <label><input id="stealth_mode" type="checkbox" {{ 'checked' if config.stealth_mode }}> Stealth Mode</label>
+          <label><input id="schedule_enabled" type="checkbox" {{ 'checked' if config.schedule_enabled }}> Schedule</label>
+          <label><input id="auto_start" type="checkbox" {{ 'checked' if config.auto_start }}> Auto-Start (server boot par traffic chalu)</label>
+        </div>
+        <div class="field"><label>Schedule Start</label><input id="schedule_start" type="time" value="{{ config.schedule_start }}"></div>
+        <div class="field"><label>Schedule End</label><input id="schedule_end" type="time" value="{{ config.schedule_end }}"></div>
+        <div class="field"><label>Dashboard Refresh (sec)</label><input id="dashboard_refresh_seconds" type="number" min="5" value="{{ config.dashboard_refresh_seconds }}"></div>
+      </div>
+      <div class="btn-row" style="margin-top:16px">
+        <button class="btn save" type="submit">💾 Save Config</button>
+        <span id="save-msg"></span>
+      </div>
+    </form>
+  </section>
+
+  <!-- ═══ Last 7 days chart ═══ -->
+  <section class="card">
+    <h2>📊 Last 7 Days</h2>
+    {% if daily %}
+    <div class="chart">
+      {% for d, n, clicks, earn in daily %}
+      <div class="bar" style="height: {{ ((n / max_daily) * 100)|round|int }}%"
+           title="{{ d }}: {{ n }} visits, {{ clicks or 0 }} clicks, ${{ '%.2f'|format(earn or 0) }}">
+        <span class="bar-val">{{ n }}</span>
+        <span class="bar-day">{{ d[5:] }}</span>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p class="sub">Abhi koi data nahi — Start dabao! 🚀</p>
+    {% endif %}
+  </section>
+
+  <!-- ═══ Recent visits ═══ -->
+  <section class="card">
+    <h2>🕒 Recent Visits</h2>
+    <table>
+      <tr><th>Time</th><th>IP</th><th>Country</th><th>Pages</th><th>Clicks</th><th>Duration</th><th>Earning</th><th>Status</th></tr>
+      {% for v in visits %}
+      <tr>
+        <td>{{ v[1][5:19] }}</td><td>{{ v[2] }}</td><td>{{ v[3] }}</td>
+        <td>{{ v[4] }}</td><td>{{ v[5] }}</td><td>{{ v[6] }}s</td>
+        <td>${{ '%.2f'|format(v[7] or 0) }}</td>
+        <td class="{{ 'ok' if v[8] == 'success' else 'err' }}">{{ v[8] }}</td>
+      </tr>
+      {% endfor %}
+    </table>
+  </section>
+
+  <footer class="sub">TrafficGen — real jaisa traffic, AdSense-safe clicks</footer>
+</div>
+
+<script>
+function act(url) {
+  fetch(url, { method: 'POST' }).then(() => setTimeout(refresh, 600));
+}
+
+function saveConfig(e) {
+  e.preventDefault();
+  const f = id => document.getElementById(id);
+  const num = (id, d) => { const v = parseFloat(f(id).value); return isNaN(v) ? d : v; };
+  const list = id => f(id).value.split(',').map(s => s.trim()).filter(Boolean);
+  fetch('/config').then(r => r.json()).then(base => {
+    base.target_website = f('target_website').value.trim();
+    base.adsterra_token = f('adsterra_token').value.trim();
+    base.extra_websites = list('extra_websites');
+    base.daily_visitor_limit = num('daily_visitor_limit', base.daily_visitor_limit || 50);
+    base.min_session_time = num('min_session_time', 30);
+    base.max_session_time = num('max_session_time', 180);
+    base.ad_click_probability = num('ad_click_probability', 0.03);
+    base.ad_hover_seconds = num('ad_hover_seconds', 3);
+    base.ad_after_click_stay = num('ad_after_click_stay', 45);
+    base.bounce_rate = num('bounce_rate', 0.3);
+    base.returning_visitor_rate = num('returning_visitor_rate', 0.2);
+    base.clear_cookies_rate = num('clear_cookies_rate', 0.15);
+    base.countries = list('countries');
+    base.search_keywords = list('search_keywords');
+    base.proxies = f('proxies').value.split('\n').map(s => s.trim()).filter(Boolean);
+    base.use_proxies = f('use_proxies').checked;
+    base.headless = f('headless').checked;
+    base.stealth_mode = f('stealth_mode').checked;
+    base.schedule_enabled = f('schedule_enabled').checked;
+    base.schedule_start = f('schedule_start').value || '09:00';
+    base.schedule_end = f('schedule_end').value || '23:00';
+    base.dashboard_refresh_seconds = num('dashboard_refresh_seconds', 30);
+    base.proxy_source_url = f('proxy_source_url').value.trim();
+    base.proxy_refresh_minutes = num('proxy_refresh_minutes', 10);
+    base.proxy_max_count = num('proxy_max_count', 200);
+    base.proxy_source_type = f('proxy_source_type').value.trim();
+    base.proxy_source_country = f('proxy_source_country').value.trim();
+    base.proxy_source_username = f('proxy_source_username').value.trim();
+    base.proxy_source_password = f('proxy_source_password').value.trim();
+    fetch('/update', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(base)
+    }).then(r => r.json())
+      .then(() => { msg('Config saved ✅'); setTimeout(refresh, 800); })
+      .catch(() => msg('Save fail ❌'));
+  });
+  return false;
+}
+
+function refresh() {
+  fetch('/status').then(r => r.json()).then(j => {
+    document.getElementById('st-visits').textContent = j.stats.total_visits;
+    document.getElementById('st-pages').textContent = j.stats.total_pages;
+    document.getElementById('st-clicks').textContent = j.stats.total_ad_clicks;
+    document.getElementById('st-earn').textContent = '$' + j.stats.total_earnings;
+    document.getElementById('st-dur').textContent = j.stats.avg_duration + 's';
+    const badge = document.querySelector('.status-badge');
+    badge.className = 'status-badge ' + (j.running ? 'running' : 'stopped');
+    badge.innerHTML = '<span class="dot"></span>' + (j.running ? 'RUNNING' : 'STOPPED');
+    document.getElementById('today-count').textContent = j.visits_today + ' / ' + j.daily_limit;
+    document.getElementById('today-fill').style.width =
+      Math.min(100, j.visits_today / (j.daily_limit || 1) * 100) + '%';
+  }).catch(() => {});
+}
+
+function msg(t) {
+  const m = document.getElementById('save-msg');
+  m.textContent = t;
+  setTimeout(() => { m.textContent = ''; }, 3000);
+}
+
+function importProxies() {
+  const ta = document.getElementById('bulk_proxies');
+  const fc = document.getElementById('proxy_file');
+  const im = document.getElementById('imp-msg');
+  const finish = (text) => fetch('/import/proxies', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ text })
+  }).then(r => r.json()).then(j => {
+    im.textContent = j.imported + ' proxies imported (total ' + j.total + ') ✅';
+    setTimeout(() => location.reload(), 1200);
+  }).catch(() => { im.textContent = 'Import fail ❌'; });
+  if (fc.files.length) {
+    const rd = new FileReader();
+    rd.onload = () => finish(rd.result);
+    rd.readAsText(fc.files[0]);
+  } else {
+    finish(ta.value);
+  }
+}
+
+// Adsterra live stats (real account clicks/revenue)
+function refreshAdsterra() {
+  fetch('/adsterra/stats').then(r => r.json()).then(j => {
+    const t = j.today || {}, tot = j.total || {};
+    document.getElementById('ad-today-imp').textContent = t.impression || 0;
+    document.getElementById('ad-today-clicks').textContent = t.clicks || 0;
+    document.getElementById('ad-today-ctr').textContent = t.ctr || 0;
+    document.getElementById('ad-7d-clicks').textContent = tot.clicks || 0;
+    document.getElementById('ad-7d-rev').textContent = '$' + (tot.revenue || 0);
+    document.getElementById('ad-note').textContent = (j.series && j.series.length)
+      ? 'Adsterra account se live data — pichle ' + j.days + ' din'
+      : 'Adsterra API se data nahi mila — token/internet check karo';
+  }).catch(() => {
+    document.getElementById('ad-note').textContent = 'Adsterra API fail ❌ — token check karo';
+  });
+}
+
+// Auto-proxy-refresh: manual trigger + live status
+function proxyRefreshNow() {
+  const m = document.getElementById('proxy-msg');
+  m.textContent = 'Refresh chal raha hai…';
+  fetch('/proxy/refresh', { method: 'POST' }).then(r => r.json()).then(j => {
+    m.textContent = j.message + ' ✅';
+    setTimeout(() => { m.textContent = ''; }, 4000);
+    refreshProxyStatus();
+  }).catch(() => { m.textContent = 'Refresh fail ❌'; });
+}
+
+function refreshProxyStatus() {
+  fetch('/proxy/status').then(r => r.json()).then(j => {
+    const el = document.getElementById('proxy-status');
+    if (!el) return;
+    el.textContent = 'Source: ' + (j.source_url || '(set nahi)') +
+      ' | Healthy: ' + (j.healthy || 0) +
+      ' | Config me proxies: ' + (j.configured_proxies || 0) +
+      ' | Last: ' + (j.last_run ? j.last_run[5:19] : 'never') +
+      ' | ' + (j.message || '');
+  }).catch(() => {});
+}
+
+// Auto-refresh sirf stats/status — form edits safe rehte hain
+setInterval(() => { refresh(); refreshAdsterra(); refreshProxyStatus(); }, {{ (config.dashboard_refresh_seconds or 30) * 1000 }});
+refreshAdsterra();
+refreshProxyStatus();
+</script>
+</body>
+</html>

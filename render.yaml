@@ -1,0 +1,13 @@
+# Render Blueprint — TrafficGen autonomous traffic engine
+# Render par: New → Blueprint → GitHub repo connect karein
+# (repo root = ye folder, jahan Dockerfile + TrafficGen/ hai)
+services:
+  - type: web
+    name: trafficgen
+    runtime: docker
+    plan: free            # 24/7 traffic ke liye 'starter' ya 'standard' behtar
+    envVars:
+      - key: FLASK_DEBUG
+        value: "0"
+      - key: PORT
+        value: "10000"
