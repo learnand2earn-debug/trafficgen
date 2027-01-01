@@ -1,23 +1,23 @@
 # TrafficGen — Render.com / Docker deployment
-# Repo root = ye folder (TrafficGen/ subfolder ke saath)
-FROM python:3.12-slim
+# Official Playwright Python image (Ubuntu jammy base) — Chromium + system
+# deps pehle se installed. (python:3.12-slim par --with-deps font packages
+# ki wajah se fail hota tha: ttf-unifont/ttf-ubuntu-font-family missing.)
+FROM mcr.microsoft.com/playwright/python:v1.40.0-jammy
 
 WORKDIR /app
 
-# Dependencies pehle (layer caching)
+# Dependencies (Flask, requests, fake-useragent, PySocks, dotenv...)
+# playwright image me already installed hain — pip requirement satisfy karega
 COPY TrafficGen/requirements.txt ./requirements.txt
 RUN pip install --no-cache-dir -r requirements.txt
 
-# Playwright Chromium + Linux system dependencies
-RUN python -m playwright install --with-deps chromium
-
-# App files (config.json me token/proxies settings included hain)
+# App files (secrets Render env vars se aate hain — repo me nahi hain)
 COPY TrafficGen/ ./
 
-# Production settings — Render PORT env use karta hai
+# Production settings — Render PORT env inject karta hai
 ENV FLASK_DEBUG=0
 ENV PORT=10000
 EXPOSE 10000
 
-# auto_start: true hone se traffic loop server boot par khud chalu hota hai
+# auto_start: true → server boot par traffic loop khud chalu hota hai
 CMD ["python", "app.py"]
