@@ -69,6 +69,21 @@ COUNTRY_GEO = {
     "CA": ("America/Toronto",  "en-CA"),
     "PK": ("Asia/Karachi",     "en-PK"),
     "IN": ("Asia/Kolkata",     "en-IN"),
+    "BD": ("Asia/Dhaka",       "en-BD"),
+    "AU": ("Australia/Sydney", "en-AU"),
+    "DE": ("Europe/Berlin",    "de-DE"),
+    "FR": ("Europe/Paris",     "fr-FR"),
+    "AE": ("Asia/Dubai",       "ar-AE"),
+    "SA": ("Asia/Riyadh",      "ar-SA"),
+    "NG": ("Africa/Lagos",     "en-NG"),
+    "ZA": ("Africa/Johannesburg", "en-ZA"),
+    "SG": ("Asia/Singapore",   "en-SG"),
+    "MY": ("Asia/Kuala_Lumpur", "en-MY"),
+    "ID": ("Asia/Jakarta",     "id-ID"),
+    "PH": ("Asia/Manila",      "en-PH"),
+    "TR": ("Europe/Istanbul",  "tr-TR"),
+    "EG": ("Africa/Cairo",     "ar-EG"),
+    "BR": ("America/Sao_Paulo", "pt-BR"),
 }
 
 # WebGL vendor/renderer pairs — bot fingerprint se bachne ke liye
