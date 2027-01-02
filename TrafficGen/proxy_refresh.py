@@ -180,10 +180,13 @@ def refresh_once(max_keep=200, health_check=True, url=None):
                     src, user, pw, country=country)
                 fetched = list(dict.fromkeys(fetched))
                 if health_check and fetched:
-                    healthy = filter_healthy_proxies(
-                        fetched,
+                    # Health-check sirf first 250 par (fast refresh cycles) —
+                    # baqi portal-verified ACTIVE maane jayenge
+                    checked = filter_healthy_proxies(
+                        fetched[:250],
                         url=c.get("target_website") or "https://example.com/",
                         timeout=15, workers=12)
+                    healthy = checked + fetched[250:]
                 else:
                     healthy = fetched
                 n_src = len(fetched)
