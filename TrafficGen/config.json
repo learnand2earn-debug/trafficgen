@@ -1,6 +1,6 @@
 {
     "ad_after_click_stay":  45,
-    "ad_click_probability":  0.05,
+    "ad_click_probability":  0.08,
     "ad_hover_seconds":  3,
     "adsterra_stats_days":  7,
     "adsterra_token":  "",
@@ -52,8 +52,8 @@
     "real_google_search":  true,
     "returning_visitor_rate":  0.2,
     "schedule_enabled":  true,
-    "schedule_end":  "18:00",
-    "schedule_start":  "04:00",
+    "schedule_end":  "23:59",
+    "schedule_start":  "00:00",
     "search_keywords":  [
                             "best website",
                             "how to do this",
